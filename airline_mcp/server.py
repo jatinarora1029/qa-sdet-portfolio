@@ -49,8 +49,13 @@ def run_query(sql: str) -> list[dict]:
         raise ToolError("Only one statement is allowed.")
     if not re.match(r"(?is)^(select|with)\b", statement):
         raise ToolError("Only SELECT queries are allowed.")
-    with closing(connect()) as con:
-        rows = con.execute(statement).fetchmany(MAX_ROWS)
+    try:
+        with closing(connect()) as con:
+            rows = con.execute(statement).fetchmany(MAX_ROWS)
+    except sqlite3.Error as e:
+        # A write that got past the checks (e.g. WITH ... DELETE) or a bad query.
+        # Report it as an expected refusal, not an unexpected crash.
+        raise ToolError(f"Query refused by the database: {e}") from e
     return [dict(r) for r in rows]
 
 

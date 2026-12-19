@@ -28,7 +28,7 @@
 
 **Notes / suspected cause:** Not enough evidence (no log or stack trace).
 
-**Linked test:** TC-050 in `stories/US-201-test-cases.md`, marked `xfail(strict=True)` until this is fixed.
+**Linked test:** TC-050 in `stories/US-201-test-cases.md`. Not automated yet; when it is, mark it `xfail(strict=True)` until this is fixed.
 
 **Open questions:**
 - Chrome version used in the run is Unknown.

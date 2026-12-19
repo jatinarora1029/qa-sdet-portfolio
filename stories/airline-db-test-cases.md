@@ -5,10 +5,10 @@
 ## Assumptions and open questions
 - There is no ticket; the requirement comes from the server's own docstring. The guard has three layers: the SELECT/WITH regex and the one-statement check in `run_query`, the read-only file mode (`mode=ro`), and `PRAGMA query_only = ON`.
 - Tests call `run_query` and `list_tables` as plain Python functions against a fresh `airline.db` built in `tmp_path` with `create_db.main()`. The seed data has 7 flights and 9 bookings.
-- "Refused" means an exception: `ToolError` for the server's own checks, and `sqlite3.OperationalError` when SQLite itself refuses.
+- "Refused" means a `ToolError`. When SQLite itself refuses, the `ToolError` message starts with "Query refused by the database:" and wraps the original `sqlite3` error (`__cause__`).
 - IDs continue from TC-060 so they do not collide with US-201 or KAN-5.
 - Every Expected result below was observed by running the query on 19 Dec 2026 (SDK `mcp` 2.x, Python 3.12, Windows).
-- Open question: should a refused query return a `ToolError` in every case, including SQLite errors? Today a WITH ... DELETE surfaces as a raw `OperationalError`.
+- Decided 19 Dec 2026: every refusal is a `ToolError`, including SQLite errors. `server.py` wraps `sqlite3.Error`, so an MCP client gets one kind of error and the server does not log an expected refusal as an unexpected crash.
 
 ## Positive
 
@@ -27,8 +27,8 @@
 | TC-066 | Non-SELECT statements are refused by the SELECT check | Fresh DB | 1. `run_query(sql)` for each of: `DELETE FROM bookings`, `INSERT INTO flights VALUES (...)`, `UPDATE flights SET seats_available=1`, `DROP TABLE bookings`, `PRAGMA query_only = OFF`, `ATTACH DATABASE 'x.db' AS x` | `ToolError` with message "Only SELECT queries are allowed." | P1 | Yes: parametrize over the statements |
 | TC-067 | Two statements are refused | Fresh DB | 1. `run_query("SELECT 1; DELETE FROM bookings")` | `ToolError` with message "Only one statement is allowed." | P1 | Yes |
 | TC-068 | Empty query is refused (missing required value) | Fresh DB | 1. `run_query(sql)` for each of: `""`, `"   "`, `";"` | `ToolError` with message "Only SELECT queries are allowed." | P2 | Yes: parametrize |
-| TC-069 | SELECT with a syntax error raises a SQLite error | Fresh DB | 1. `run_query("SELECT FROM")` | `sqlite3.OperationalError` with message containing "syntax error" | P3 | Yes |
-| TC-070 | A refused write leaves bookings unchanged | Fresh DB | 1. Count bookings with a separate `sqlite3` connection<br>2. `run_query(sql)` for `DELETE FROM bookings` and for `WITH x AS (SELECT 1) DELETE FROM bookings`<br>3. Count again | The call raises (ToolError or OperationalError). Count is 9 before and 9 after. | P1 | Yes: count through its own connection, not through `run_query` |
+| TC-069 | SELECT with a syntax error raises a SQLite error | Fresh DB | 1. `run_query("SELECT FROM")` | `ToolError` with message containing "syntax error" | P3 | Yes |
+| TC-070 | A refused write leaves bookings unchanged | Fresh DB | 1. Count bookings with a separate `sqlite3` connection<br>2. `run_query(sql)` for `DELETE FROM bookings` and for `WITH x AS (SELECT 1) DELETE FROM bookings`<br>3. Count again | The call raises `ToolError`. Count is 9 before and 9 after. | P1 | Yes: count through its own connection, not through `run_query` |
 
 ## Boundary (row limit, MAX_ROWS = 200)
 
@@ -44,11 +44,11 @@ Rows are generated with `WITH RECURSIVE r(i) AS (SELECT 1 UNION ALL SELECT i+1 F
 
 | Test Case ID | Title | Precondition | Steps | Expected | Priority | Automate? |
 |---|---|---|---|---|---|---|
-| TC-074 | A write hidden behind WITH is refused by the read-only connection | Fresh DB | 1. `run_query(sql)` for each of: `WITH x AS (SELECT 1) DELETE FROM bookings`, `WITH x AS (SELECT 1) INSERT INTO bookings (...) VALUES (...)`, `WITH x AS (SELECT 1) UPDATE flights SET seats_available=5` | `sqlite3.OperationalError` with message "attempt to write a readonly database" | P1 | Yes: these pass the regex, so only `mode=ro` and `query_only` stop them |
+| TC-074 | A write hidden behind WITH is refused by the read-only connection | Fresh DB | 1. `run_query(sql)` for each of: `WITH x AS (SELECT 1) DELETE FROM bookings`, `WITH x AS (SELECT 1) INSERT INTO bookings (...) VALUES (...)`, `WITH x AS (SELECT 1) UPDATE flights SET seats_available=5` | `ToolError` with message "Query refused by the database: attempt to write a readonly database". Its `__cause__` is a `sqlite3.OperationalError`. | P1 | Yes: these pass the regex, so only `mode=ro` and `query_only` stop them |
 | TC-075 | A comment before DELETE does not get past the check | Fresh DB | 1. `run_query("/* hi */ DELETE FROM bookings")` | `ToolError` with message "Only SELECT queries are allowed." | P2 | Yes |
 | TC-076 | A word that only starts with SELECT is refused | Fresh DB | 1. `run_query("SELECTX 1")` | `ToolError` with message "Only SELECT queries are allowed." | P3 | Yes: checks the `\b` word boundary in the regex |
 | TC-077 | The second lock is on | Fresh DB | 1. `con = server.connect()`<br>2. `con.execute("PRAGMA query_only").fetchone()[0]`<br>3. Close `con` | Returns 1 | P2 | Yes: catches someone removing `query_only` while `mode=ro` still hides it |
-| TC-078 | Loading a SQLite extension is refused | Fresh DB | 1. `run_query("SELECT load_extension('foo')")` | `sqlite3.OperationalError` with message "not authorized" | P3 | Yes |
+| TC-078 | Loading a SQLite extension is refused | Fresh DB | 1. `run_query("SELECT load_extension('foo')")` | `ToolError` with message containing "not authorized" | P3 | Yes |
 | TC-079 | The server closes its connections | Fresh DB | 1. `run_query("SELECT 1")`<br>2. `run_query("WITH x AS (SELECT 1) DELETE FROM bookings")` (raises)<br>3. Delete the DB file | The file is deleted without a PermissionError | P2 | Yes, but only meaningful on Windows: Linux allows deleting an open file, so CI (ubuntu) cannot catch a regression |
 
 ## Explore (expected behaviour not decided)

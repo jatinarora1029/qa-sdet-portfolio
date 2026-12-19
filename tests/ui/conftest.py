@@ -1,5 +1,17 @@
+from pathlib import Path
+
 import pytest
 from playwright.sync_api import Page
+
+UI_DIR = Path(__file__).parent
+
+
+def pytest_collection_modifyitems(items):
+    """Mark every test under tests/ui/ as practice_site, so a new UI file can't
+    land in the core CI job (which has no browser) by forgetting the marker."""
+    for item in items:
+        if item.path.is_relative_to(UI_DIR):
+            item.add_marker(pytest.mark.practice_site)
 
 
 @pytest.fixture(scope="session")
