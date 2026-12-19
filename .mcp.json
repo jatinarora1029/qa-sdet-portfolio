@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "atlassian": {
+      "type": "http",
+      "url": "https://mcp.atlassian.com/v2/mcp"
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--isolated",
+        "--allowed-origins",
+        "https://rahulshettyacademy.com;https://legacy.rahulshettyacademy.com"
+      ],
+      "env": {}
+    },
+    "airline-db": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "airline_mcp/server.py"
+      ],
+      "env": {}
+    }
+  }
+}
