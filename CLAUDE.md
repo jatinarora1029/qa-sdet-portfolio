@@ -14,7 +14,7 @@ Python 3.12, pytest, requests, pytest-playwright. Public practice targets only:
 
 ## Architecture
 - Test cases are written first in `stories/*-test-cases.md` (US-201, KAN-5, airline-db, posts-api). Each test carries its TC-ID in a docstring or comment; copy the ID from the matching file. IDs are unique across all files: continue from the highest one in use.
-- Tests that hit rahulshettyacademy.com carry `pytestmark = pytest.mark.practice_site` (marker registered in `pytest.ini`).
+- Tests that hit rahulshettyacademy.com carry the `practice_site` marker (registered in `pytest.ini`). Everything under `tests/ui/` gets it automatically from `tests/ui/conftest.py`; a test outside `tests/ui/` that hits the site needs `pytestmark = pytest.mark.practice_site`.
 - `airline_mcp/` is a read-only MCP server over made-up SQLite data (`airline.db`, built by `create_db.py`, not in git). Refusals raise `ToolError`; `tests/test_testdata_mcp_readonly.py` checks the guard.
 - Fixtures are split in two:
   - `tests/conftest.py`: URL constants, the `api` session, `practice_page_url`, and `footer_links`.

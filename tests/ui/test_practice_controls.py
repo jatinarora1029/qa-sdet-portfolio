@@ -10,8 +10,6 @@ from playwright.sync_api import Page, expect
 
 # The `practice_page` fixture lives in tests/ui/conftest.py.
 
-pytestmark = pytest.mark.practice_site
-
 
 # --- Locators -------------------------------------------------------------
 # The <label for="radio1"> tags point at ids that do not exist, so the inputs
