@@ -2,3 +2,5 @@
 __pycache__/
 .pytest_cache/
 .env
+.playwright-mcp/
+airline_mcp/*.db
