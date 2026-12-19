@@ -16,7 +16,8 @@ from airline_mcp import create_db, server
 
 PLAIN_DELETE = "DELETE FROM bookings"
 # Starts with WITH, so it gets past the SELECT/WITH regex in run_query.
-# Only the read-only connection (mode=ro, PRAGMA query_only) stops it.
+# Only the read-only connection (mode=ro, PRAGMA query_only) stops it; run_query
+# reports that as a ToolError that wraps the sqlite3 error.
 CTE_DELETE = "WITH x AS (SELECT 1) DELETE FROM bookings"
 
 
@@ -44,14 +45,15 @@ def test_plain_delete_is_refused_by_select_check(airline_db):
 
 def test_cte_delete_is_refused_by_read_only_connection(airline_db):
     """TC-074: WITH ... DELETE passes the regex but the read-only connection refuses it."""
-    with pytest.raises(sqlite3.OperationalError, match="readonly"):
+    with pytest.raises(ToolError, match="readonly") as excinfo:
         server.run_query(CTE_DELETE)
+    assert isinstance(excinfo.value.__cause__, sqlite3.OperationalError)
 
 
 @pytest.mark.parametrize("sql", [PLAIN_DELETE, CTE_DELETE], ids=["plain", "cte"])
 def test_refused_delete_leaves_bookings_unchanged(airline_db, sql):
     """TC-070: a refused write leaves the bookings count unchanged."""
     before = booking_count(airline_db)
-    with pytest.raises((ToolError, sqlite3.OperationalError)):
+    with pytest.raises(ToolError):
         server.run_query(sql)
     assert booking_count(airline_db) == before

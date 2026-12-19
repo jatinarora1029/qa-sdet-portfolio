@@ -1,10 +1,13 @@
+import pytest
 import requests
+
+pytestmark = pytest.mark.practice_site
 
 BROKEN_LINK_TEXT = "Broken Link"
 
 
 def test_footer_links_return_a_page(footer_links):
-    # TC-032: every footer link except "Broken Link" must answer with status < 400
+    # TC-031: every footer link except "Broken Link" must answer with status < 400
     statuses = {
         text: requests.get(href, timeout=10).status_code
         for text, href in footer_links.items()
@@ -16,7 +19,7 @@ def test_footer_links_return_a_page(footer_links):
 
 
 def test_broken_link_returns_error_status(footer_links):
-    # TC-034: the "Broken Link" footer link is expected to fail (status >= 400)
+    # TC-039: the "Broken Link" footer link is expected to fail (status >= 400)
     assert BROKEN_LINK_TEXT in footer_links
     resp = requests.get(footer_links[BROKEN_LINK_TEXT], timeout=10)
     assert resp.status_code >= 400
