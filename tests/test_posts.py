@@ -1,6 +1,6 @@
 """API tests for /posts on JSONPlaceholder.
 
-Covers stories/posts-api-test-cases.md: TC-083, TC-084, TC-085
+Covers stories/posts-api-test-cases.md: TC-083, TC-084, TC-085, TC-086
 """
 from conftest import get
 
@@ -24,3 +24,12 @@ def test_list_posts_returns_100(api):
 def test_unknown_post_returns_404(api):
     """TC-085: GET /posts/99999 returns 404."""
     assert get(api, "/posts/99999").status_code == 404
+
+
+def test_get_post_comments_returns_200(api):
+    """TC-086: GET /posts/1/comments returns 200 and only post 1's comments."""
+    resp = get(api, "/posts/1/comments")
+    assert resp.status_code == 200
+    comments = resp.json()
+    assert comments
+    assert all(c["postId"] == 1 for c in comments)

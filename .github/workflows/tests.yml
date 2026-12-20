@@ -10,6 +10,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: Check test conventions (TC-IDs, no sleep, strict xfail)
+        run: python tools/check_test_conventions.py tests/
       - run: pytest -v -m "not practice_site"
 
   # UI and footer-link tests against the live rahulshettyacademy.com site.
